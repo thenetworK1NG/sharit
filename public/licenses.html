@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <title>Warp | Open-source licences</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="color-scheme" content="dark light">
+    <link rel="icon" sizes="96x96" href="images/favicon-96x96.png">
+    <style>
+        @font-face {
+            font-family: "Open Sans";
+            src: url('fonts/OpenSans/static/OpenSans-Medium.ttf') format('truetype');
+        }
+        @font-face {
+            font-family: "Open Sans Condensed";
+            src: url('fonts/OpenSans/static/OpenSans_Condensed-ExtraBold.ttf') format('truetype');
+            font-weight: 800;
+        }
+        :root { --text: #17203a; --bg: #e9edf7; --link: #b52f10; }
+        @media (prefers-color-scheme: dark) {
+            :root { --text: #e8ecf8; --bg: #111729; --link: #ff7a58; }
+        }
+        body {
+            max-width: 38em;
+            margin: 0 auto;
+            padding: 32px 24px 64px;
+            font: 16px/1.6 "Open Sans", sans-serif;
+            color: var(--text);
+            background: var(--bg);
+        }
+        h1, h2 { font-family: "Open Sans Condensed", "Open Sans", sans-serif; font-weight: 800; line-height: 1.1; }
+        h1 { font-size: 44px; margin: 24px 0 16px; }
+        h2 { font-size: 26px; margin: 40px 0 8px; }
+        a { color: var(--link); text-underline-offset: 3px; }
+        li { margin: 4px 0; }
+    </style>
+</head>
+<body>
+    <a href="./">Back to Warp</a>
+    <h1>Open-source licences</h1>
+    <p>
+        Warp is free software. You may use, share and change it under the terms of the
+        <a href="licenses/GPL-3.0.txt">GNU General Public License, version 3</a>. It comes without any warranty.
+    </p>
+    <p>
+        Warp is a modified version of PairDrop 1.11.5 by schlagmichdoch, which is based on Snapdrop by Robin Linus.
+        It was changed in December 2026: the name, design, icons and background are new, and it can be hosted as a static website.
+    </p>
+    <p>The source code is available at <a href="https://github.com/thenetworK1NG/sharit">github.com/thenetworK1NG/sharit</a>.</p>
+    <h2>Included libraries and fonts</h2>
+    <ul>
+        <li>zip.js by Gildas Lormeau, <a href="licenses/BSD_3-Clause-zip-js.txt">BSD 3-Clause</a></li>
+        <li>heic2any by Alex Corvi, <a href="licenses/MIT-heic2any.txt">MIT</a></li>
+        <li>NoSleep by Rich Tibbett, <a href="licenses/MIT-NoSleep.txt">MIT</a></li>
+        <li>qrcode-svg by papnkukn, MIT</li>
+        <li>Open Sans, <a href="fonts/OpenSans/OFL.txt">SIL Open Font License</a></li>
+    </ul>
+</body>
+</html>

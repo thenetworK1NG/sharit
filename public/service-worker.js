@@ -1,12 +1,14 @@
-const cacheVersion = 'v1.11.5';
+const cacheVersion = 'v1.0.0';
 const cachePrefix = 'pairdrop-cache-';
 const cacheTitle = `${cachePrefix}${cacheVersion}`;
 const relativePathsToCache = [
     './',
     'index.html',
+    'licenses.html',
     'manifest.json',
     'styles/styles-main.css',
     'styles/styles-deferred.css',
+    'scripts/background-paths.js',
     'scripts/browser-tabs-connector.js',
     'scripts/localization.js',
     'scripts/main.js',
@@ -24,12 +26,14 @@ const relativePathsToCache = [
     'sounds/blop.ogg',
     'images/favicon-96x96.png',
     'images/favicon-96x96-notification.png',
-    'images/android-chrome-192x192.png',
-    'images/android-chrome-192x192-maskable.png',
-    'images/android-chrome-512x512.png',
-    'images/android-chrome-512x512-maskable.png',
+    'images/icon-192x192.png',
+    'images/icon-192x192-maskable.png',
+    'images/icon-512x512.png',
+    'images/icon-512x512-maskable.png',
     'images/apple-touch-icon.png',
     'fonts/OpenSans/static/OpenSans-Medium.ttf',
+    'fonts/OpenSans/static/OpenSans-Bold.ttf',
+    'fonts/OpenSans/static/OpenSans_Condensed-ExtraBold.ttf',
     'lang/ar.json',
     'lang/az.json',
     'lang/be.json',

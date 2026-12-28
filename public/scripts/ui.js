@@ -84,7 +84,7 @@ class PeersUI {
             await this._deactivateShareMode();
         }
 
-        // close About PairDrop page on Escape
+        // close about page on Escape
         if (e.key === "Escape") {
             window.location.hash = '#';
         }
@@ -435,26 +435,23 @@ class PeerUI {
             : Localization.getTranslation("peer-ui.click-to-send");
 
         this.$el.innerHTML = `
-            <label class="column center pointer" title="${title}">
+            <label class="pointer" title="${title}">
                 <input type="file" multiple/>
+                <div class="progress"></div>
                 <x-icon>
-                    <div class="icon-wrapper" shadow="1">
+                    <div class="icon-wrapper">
                         <svg class="icon"><use xlink:href="#"/></svg>
                     </div>
-                    <div class="highlight-wrapper center">
-                        <div class="highlight highlight-room-ip" shadow="1"></div>
-                        <div class="highlight highlight-room-secret" shadow="1"></div>
-                        <div class="highlight highlight-room-public-id" shadow="1"></div>
-                    </div>
                 </x-icon>
-                <div class="progress">
-                  <div class="circle"></div>
-                  <div class="circle right"></div>
-                </div>
                 <div class="device-descriptor">
-                    <div class="name font-subheading"></div>
+                    <div class="name"></div>
                     <div class="device-name font-body2"></div>
                     <div class="status font-body2"></div>
+                </div>
+                <div class="highlight-wrapper">
+                    <div class="highlight highlight-room-ip"></div>
+                    <div class="highlight highlight-room-secret"></div>
+                    <div class="highlight highlight-room-public-id"></div>
                 </div>
             </label>`;
 
@@ -614,12 +611,6 @@ class PeerUI {
 
     setProgress(progress, status) {
         const $progress = this.$el.querySelector('.progress');
-        if (0.5 < progress && progress < 1) {
-            $progress.classList.add('over50');
-        }
-        else {
-            $progress.classList.remove('over50');
-        }
         if (progress < 1) {
             if (status !== this.currentStatus) {
                 let statusName = {
@@ -640,8 +631,7 @@ class PeerUI {
             progress = 0;
             this.currentStatus = null;
         }
-        const degrees = `rotate(${360 * progress}deg)`;
-        $progress.style.setProperty('--progress', degrees);
+        $progress.style.setProperty('--progress', progress);
     }
 
     _onDrop(e) {
@@ -747,7 +737,7 @@ class Dialog {
             document.activeElement.blur();
             window.blur();
         }
-        document.title = 'PairDrop | Transfer Files Cross-Platform. No Setup, No Signup.';
+        document.title = 'Warp | Send files between your devices';
         changeFavicon("images/favicon-96x96.png");
         this.correspondingPeerId = undefined;
     }
@@ -1017,7 +1007,7 @@ class ReceiveFileDialog extends ReceiveDialog {
                 hours = hours.length < 2 ? "0" + hours : hours;
                 let minutes = now.getMinutes().toString();
                 minutes = minutes.length < 2 ? "0" + minutes : minutes;
-                filenameDownload = `PairDrop_files_${year+month+date}_${hours+minutes}.zip`;
+                filenameDownload = `Warp_files_${year+month+date}_${hours+minutes}.zip`;
             } catch (e) {
                 console.error(e);
                 downloadZipped = false;
@@ -1048,8 +1038,8 @@ class ReceiveFileDialog extends ReceiveDialog {
         };
 
         document.title = files.length === 1
-            ? `${ Localization.getTranslation("document-titles.file-received") } - PairDrop`
-            : `${ Localization.getTranslation("document-titles.file-received-plural", null, {count: files.length}) } - PairDrop`;
+            ? `${ Localization.getTranslation("document-titles.file-received") } - Warp`
+            : `${ Localization.getTranslation("document-titles.file-received-plural", null, {count: files.length}) } - Warp`;
         changeFavicon("images/favicon-96x96-notification.png");
 
         Events.fire('set-progress', {peerId: peerId, progress: 1, status: 'process'})
@@ -1155,7 +1145,7 @@ class ReceiveRequestDialog extends ReceiveDialog {
 
         this.$receiveTitle.innerText = transferRequestTitle;
 
-        document.title =  `${transferRequestTitle} - PairDrop`;
+        document.title =  `${transferRequestTitle} - Warp`;
         changeFavicon("images/favicon-96x96-notification.png");
 
         this.$acceptRequestBtn.removeAttribute('disabled');
@@ -2146,8 +2136,8 @@ class ReceiveTextDialog extends Dialog {
 
     _setDocumentTitleMessages() {
         document.title = this._receiveTextQueue.length <= 1
-            ? `${ Localization.getTranslation("document-titles.message-received") } - PairDrop`
-            : `${ Localization.getTranslation("document-titles.message-received-plural", null, {count: this._receiveTextQueue.length + 1}) } - PairDrop`;
+            ? `${ Localization.getTranslation("document-titles.message-received") } - Warp`
+            : `${ Localization.getTranslation("document-titles.message-received-plural", null, {count: this._receiveTextQueue.length + 1}) } - Warp`;
     }
 
     async _onCopy() {
@@ -2401,53 +2391,6 @@ class Base64Dialog extends Dialog {
     }
 }
 
-class AboutUI {
-    constructor() {
-        this.$donationBtn = $('donation-btn');
-        this.$twitterBtn = $('x-twitter-btn');
-        this.$mastodonBtn = $('mastodon-btn');
-        this.$blueskyBtn = $('bluesky-btn');
-        this.$customBtn = $('custom-btn');
-        this.$privacypolicyBtn = $('privacypolicy-btn');
-        Events.on('config', e => this._onConfig(e.detail.buttons));
-    }
-
-    async _onConfig(btnConfig) {
-        await this._evaluateBtnConfig(this.$donationBtn, btnConfig.donation_button);
-        await this._evaluateBtnConfig(this.$twitterBtn, btnConfig.twitter_button);
-        await this._evaluateBtnConfig(this.$mastodonBtn, btnConfig.mastodon_button);
-        await this._evaluateBtnConfig(this.$blueskyBtn, btnConfig.bluesky_button);
-        await this._evaluateBtnConfig(this.$customBtn, btnConfig.custom_button);
-        await this._evaluateBtnConfig(this.$privacypolicyBtn, btnConfig.privacypolicy_button);
-    }
-
-    async _evaluateBtnConfig($btn, config) {
-        // if config is not set leave everything as default
-        if (!Object.keys(config).length) return;
-
-        if (config.active === "false") {
-            $btn.setAttribute('hidden', true);
-        } else {
-            if (config.link) {
-                $btn.setAttribute('href', config.link);
-            }
-            if (config.title) {
-                $btn.setAttribute('title', config.title);
-                // prevent overwriting of custom title when setting different language
-                $btn.removeAttribute('data-i18n-key');
-                $btn.removeAttribute('data-i18n-attrs');
-            }
-            if (config.icon) {
-                $btn.setAttribute('title', config.title);
-                // prevent overwriting of custom title when setting different language
-                $btn.removeAttribute('data-i18n-key');
-                $btn.removeAttribute('data-i18n-attrs');
-            }
-            $btn.removeAttribute('hidden');
-        }
-    }
-}
-
 class Toast extends Dialog {
     constructor() {
         super('toast');
@@ -2507,7 +2450,7 @@ class Notifications {
     _notify(title, body) {
         const config = {
             body: body,
-            icon: 'images/android-chrome-192x192.png',
+            icon: 'images/icon-192x192.png',
         }
         let notification;
         try {

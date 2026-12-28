@@ -1,5 +1,5 @@
 import crypto from "crypto";
-import parser from "ua-parser-js";
+import {UAParser as parser} from "ua-parser-js";
 import {animals, colors, uniqueNamesGenerator} from "unique-names-generator";
 import {cyrb53, hasher} from "./helper.js";
 

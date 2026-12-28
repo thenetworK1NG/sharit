@@ -30,15 +30,7 @@ fs.cpSync(publicDir, outDir, {
 
 // Replaces the '/config' route of the Node.js server (see server/server.js)
 fs.writeFileSync(path.join(outDir, "config"), JSON.stringify({
-    signalingServer: signalingServer,
-    buttons: {
-        donation_button: {},
-        twitter_button: {},
-        mastodon_button: {},
-        bluesky_button: {},
-        custom_button: {},
-        privacypolicy_button: {}
-    }
+    signalingServer: signalingServer
 }));
 
 const swPath = path.join(outDir, "service-worker.js");

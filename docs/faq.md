@@ -114,23 +114,6 @@ Yes.
 
 <details>
 <summary style="font-size:1.25em;margin-top: 24px; margin-bottom: 16px; font-weight: var(--base-text-weight-semibold, 600); line-height: 1.25;">
-    Are there any third-party Apps?
-</summary>
-
-<br>
-
-These third-party apps are compatible with PairDrop:
-
-1. [Snapdrop Android App](https://github.com/fm-sys/snapdrop-android)
-2. [Snapdrop for Firefox (Addon)](https://github.com/ueen/SnapdropFirefoxAddon)
-3. Feel free to make one :)
-
-<br>
-
-</details>
-
-<details>
-<summary style="font-size:1.25em;margin-top: 24px; margin-bottom: 16px; font-weight: var(--base-text-weight-semibold, 600); line-height: 1.25;">
     What about the connection? Is it a P2P connection directly from device to device or is there any third-party-server?
 </summary>
 
@@ -236,24 +219,6 @@ Don't be sad. We may decline your feature request for the sake of simplicity.
 
 Read *Insanely Simple: The Obsession that Drives Apple's Success*,
 and/or *Thinking, Fast and Slow* to learn more.
-
-<br>
-
-</details>
-
-<details>
-<summary style="font-size:1.25em;margin-top: 24px; margin-bottom: 16px; font-weight: var(--base-text-weight-semibold, 600); line-height: 1.25;">
-    PairDrop is awesome. How can I support it? 
-</summary>
-
-<br>
-
-* [Buy me a coffee](https://www.buymeacoffee.com/pairdrop) to pay for the domain and the server, and support libre software.
-* [File bugs, give feedback, submit suggestions](https://github.com/schlagmichdoch/pairdrop/issues)
-* Share PairDrop on social media.
-* Fix bugs and create a pull request.
-* Do some security analysis and make suggestions.
-* Participate in [active discussions](https://github.com/schlagmichdoch/PairDrop/discussions)
 
 <br>
 

@@ -1,91 +1,72 @@
 {
-    "name": "PairDrop",
-    "short_name": "PairDrop",
+    "name": "Warp",
+    "short_name": "Warp",
     "icons": [
         {
-            "src": "images/android-chrome-192x192.png",
+            "src": "images/icon-192x192.png",
             "sizes": "192x192",
-            "type": "image/png"
+            "type": "image/png",
+            "purpose": "any"
         },
         {
-            "src": "images/android-chrome-512x512.png",
+            "src": "images/icon-512x512.png",
             "sizes": "512x512",
-            "type": "image/png"
+            "type": "image/png",
+            "purpose": "any"
         },
         {
-            "src": "images/android-chrome-192x192-maskable.png",
+            "src": "images/icon-192x192-maskable.png",
             "sizes": "192x192",
             "type": "image/png",
             "purpose": "maskable"
         },
         {
-            "src": "images/android-chrome-512x512-maskable.png",
+            "src": "images/icon-512x512-maskable.png",
             "sizes": "512x512",
             "type": "image/png",
             "purpose": "maskable"
         }
     ],
-    "background_color": "#efefef",
+    "background_color": "#111729",
     "start_url": "./",
     "display": "standalone",
-    "theme_color": "#3367d6",
-    "screenshots" : [
+    "theme_color": "#111729",
+    "screenshots": [
         {
-            "src": "images/pairdrop_screenshot_mobile_1.png",
-            "sizes": "1170x2532",
-            "type": "image/png"
+            "src": "images/screenshot-phone.png",
+            "sizes": "780x1688",
+            "type": "image/png",
+            "form_factor": "narrow",
+            "label": "Warp on a phone"
         },
         {
-            "src": "images/pairdrop_screenshot_mobile_2.png",
-            "sizes": "1170x2532",
-            "type": "image/png"
-        },
-        {
-            "src": "images/pairdrop_screenshot_mobile_3.png",
-            "sizes": "1170x2532",
-            "type": "image/png"
-        },
-        {
-            "src": "images/pairdrop_screenshot_mobile_4.png",
-            "sizes": "1170x2532",
-            "type": "image/png"
-        },
-        {
-            "src": "images/pairdrop_screenshot_mobile_5.png",
-            "sizes": "1170x2532",
-            "type": "image/png"
-        },
-        {
-            "src": "images/pairdrop_screenshot_mobile_6.png",
-            "sizes": "1170x2532",
-            "type": "image/png"
-        },
-        {
-            "src": "images/pairdrop_screenshot_mobile_7.png",
-            "sizes": "1170x2532",
-            "type": "image/png"
-        },
-        {
-            "src": "images/pairdrop_screenshot_mobile_8.png",
-            "sizes": "1170x2532",
-            "type": "image/png"
+            "src": "images/screenshot-pc.png",
+            "sizes": "1280x800",
+            "type": "image/png",
+            "form_factor": "wide",
+            "label": "Warp on a PC"
         }
     ],
     "share_target": {
         "action": "./",
-        "method":"POST",
+        "method": "POST",
         "enctype": "multipart/form-data",
         "params": {
             "title": "title",
             "text": "text",
             "url": "url",
-            "files": [{
-                "name": "allfiles",
-                "accept": ["*/*"]
-            }]
+            "files": [
+                {
+                    "name": "allfiles",
+                    "accept": [
+                        "*/*"
+                    ]
+                }
+            ]
         }
     },
     "launch_handler": {
         "client_mode": "focus-existing"
-    }
+    },
+    "description": "Send files, photos and messages between your devices. Straight from one to the other, without an account."
 }

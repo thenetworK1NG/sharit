@@ -447,7 +447,6 @@ function getUrlWithoutArguments() {
 
 function changeFavicon(src) {
     document.querySelector('[rel="icon"]').href = src;
-    document.querySelector('[rel="shortcut icon"]').href = src;
 }
 
 function arrayBufferToBase64(buffer) {

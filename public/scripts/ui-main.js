@@ -335,232 +335,52 @@ class BackgroundCanvas {
     constructor() {
         this.$canvas = $$('canvas');
         this.$footer = $$('footer');
+        this.send = this._createAnimation();
 
-        this.initAnimation();
+        this._resize();
+        this._animate(true);
+
+        Events.on('resize', _ => this._resize());
+        Events.on('redraw-canvas', _ => this._resize());
+        Events.on('translation-loaded', _ => this._resize());
+
+        Events.on('share-mode-changed', e => this.send({type: 'share-mode', active: e.detail.active}));
+
+        Events.on('background-animation', e => this._animate(e.detail.animate));
+        Events.on('offline', _ => this._animate(false));
+        Events.on('online', _ => this._animate(true));
     }
 
     async fadeIn() {
         this.$canvas.classList.remove('opacity-0');
     }
 
-    initAnimation() {
-        this.baseColorNormal = '168 168 168';
-        this.baseColorShareMode = '168 168 255';
-        this.baseOpacityNormal = 0.3;
-        this.baseOpacityShareMode = 0.8;
-        this.speed = 0.5;
-        this.fps = 60;
-
-        // if browser supports OffscreenCanvas
-        //      -> put canvas drawing into serviceworker to unblock main thread
-        // otherwise
-        //      -> use main thread
-        let {init, startAnimation, switchAnimation, onShareModeChange} =
-            this.$canvas.transferControlToOffscreen
-                ? this.initAnimationOffscreen()
-                : this.initAnimationOnscreen();
-
-        init();
-        startAnimation();
-
-        // redraw canvas
-        Events.on('resize', _ => init());
-        Events.on('redraw-canvas', _ => init());
-        Events.on('translation-loaded', _ => init());
-
-        // ShareMode
-        Events.on('share-mode-changed', e => onShareModeChange(e.detail.active));
-
-        // Start and stop animation
-        Events.on('background-animation', e => switchAnimation(e.detail.animate))
-        Events.on('offline', _ => switchAnimation(false));
-        Events.on('online', _ => switchAnimation(true));
-    }
-
-    initAnimationOnscreen() {
-        let $canvas = this.$canvas;
-        let $footer = this.$footer;
-
-        let baseColorNormal = this.baseColorNormal;
-        let baseColorShareMode = this.baseColorShareMode;
-        let baseOpacityNormal = this.baseOpacityNormal;
-        let baseOpacityShareMode = this.baseOpacityShareMode;
-        let speed = this.speed;
-        let fps = this.fps;
-
-        let c;
-        let cCtx;
-
-        let x0, y0, w, h, dw, offset;
-
-        let startTime;
-        let animate = true;
-        let currentFrame = 0;
-        let lastFrame;
-        let baseColor;
-        let baseOpacity;
-
-        function createCanvas() {
-            c = $canvas;
-            cCtx = c.getContext('2d');
-
-            lastFrame = fps / speed - 1;
-            baseColor = baseColorNormal;
-            baseOpacity = baseOpacityNormal;
+    // Returns the function used to send messages to the animation
+    _createAnimation() {
+        if (!this.$canvas.transferControlToOffscreen) {
+            const animation = new PathAnimation(this.$canvas);
+            return message => animation.onMessage(message);
         }
 
-        function init() {
-            initCanvas($footer.offsetHeight, document.documentElement.clientWidth, document.documentElement.clientHeight);
-        }
-
-        function initCanvas(footerOffsetHeight, clientWidth, clientHeight) {
-            let oldW = w;
-            let oldH = h;
-            let oldOffset = offset;
-            w = clientWidth;
-            h = clientHeight;
-            offset = footerOffsetHeight - 28;
-
-            if (oldW === w && oldH === h && oldOffset === offset) return; // nothing has changed
-
-            c.width = w;
-            c.height = h;
-            x0 = w / 2;
-            y0 = h - offset;
-            dw = Math.round(Math.min(Math.max(0.6 * w, h)) / 10);
-
-            drawFrame(currentFrame);
-        }
-
-        function startAnimation() {
-            startTime = Date.now();
-            animateBg();
-        }
-
-        function switchAnimation(state) {
-            if (!animate && state) {
-                // animation starts again. Set startTime to specific value to prevent frame jump
-                startTime = Date.now() - 1000 * currentFrame / fps;
-            }
-            animate = state;
-            requestAnimationFrame(animateBg);
-        }
-
-        function onShareModeChange(active) {
-            baseColor = active ? baseColorShareMode : baseColorNormal;
-            baseOpacity = active ? baseOpacityShareMode : baseOpacityNormal;
-            drawFrame(currentFrame);
-        }
-
-        function drawCircle(ctx, radius) {
-            ctx.lineWidth = 2;
-
-            let opacity = Math.max(0, baseOpacity * (1 - 1.2 * radius / Math.max(w, h)));
-            if (radius > dw * 7) {
-                opacity *= (8 * dw - radius) / dw
-            }
-
-            if (ctx.setStrokeColor) {
-                // older blink/webkit browsers do not understand opacity in strokeStyle. Use deprecated setStrokeColor
-                // https://developer.mozilla.org/en-US/docs/Web/API/CanvasRenderingContext2D/strokeStyle#webkitblink-specific_note
-                ctx.setStrokeColor("grey", opacity);
-            }
-            else {
-                ctx.strokeStyle = `rgb(${baseColor} / ${opacity})`;
-            }
-            ctx.beginPath();
-            ctx.arc(x0, y0, radius, 0, 2 * Math.PI);
-            ctx.stroke();
-        }
-
-        function drawCircles(ctx, frame) {
-            ctx.clearRect(0, 0, w, h);
-            for (let i = 7; i >= 0; i--) {
-                drawCircle(ctx, dw * i + speed * dw * frame / fps + 33);
-            }
-        }
-
-        function drawFrame(frame) {
-            cCtx.clearRect(0, 0, w, h);
-            drawCircles(cCtx, frame);
-        }
-
-        function animateBg() {
-            let now = Date.now();
-
-            if (!animate && currentFrame === lastFrame) {
-                // Animation stopped and cycle finished -> stop drawing frames
-                return;
-            }
-
-            let timeSinceLastFullCycle = (now - startTime) % (1000 / speed);
-            let nextFrame = Math.trunc(fps * timeSinceLastFullCycle / 1000);
-
-            // Only draw frame if it differs from current frame
-            if (nextFrame !== currentFrame) {
-                drawFrame(nextFrame);
-                currentFrame = nextFrame;
-            }
-
-            requestAnimationFrame(animateBg);
-        }
-
-        createCanvas();
-
-        return {init, startAnimation, switchAnimation, onShareModeChange};
-    }
-
-    initAnimationOffscreen() {
-        console.log("Use OffscreenCanvas to draw background animation.")
-
-        let baseColorNormal = this.baseColorNormal;
-        let baseColorShareMode = this.baseColorShareMode;
-        let baseOpacityNormal = this.baseOpacityNormal;
-        let baseOpacityShareMode = this.baseOpacityShareMode;
-        let speed = this.speed;
-        let fps = this.fps;
-        let $canvas = this.$canvas;
-        let $footer = this.$footer;
-
-        const offscreen = $canvas.transferControlToOffscreen();
+        // draw in a worker to unblock the main thread
         const worker = new Worker("scripts/worker/canvas-worker.js");
+        const canvas = this.$canvas.transferControlToOffscreen();
+        worker.postMessage({type: 'create', canvas: canvas}, [canvas]);
+        return message => worker.postMessage(message);
+    }
 
-        function createCanvas() {
-            worker.postMessage({
-                type: "createCanvas",
-                canvas: offscreen,
-                baseColorNormal: baseColorNormal,
-                baseColorShareMode: baseColorShareMode,
-                baseOpacityNormal: baseOpacityNormal,
-                baseOpacityShareMode: baseOpacityShareMode,
-                speed: speed,
-                fps: fps
-            }, [offscreen]);
-        }
+    _resize() {
+        this.send({
+            type: 'resize',
+            width: document.documentElement.clientWidth,
+            height: document.documentElement.clientHeight,
+            footerHeight: this.$footer.offsetHeight,
+            pixelRatio: Math.min(window.devicePixelRatio || 1, 2)
+        });
+    }
 
-        function init() {
-            worker.postMessage({
-                type: "initCanvas",
-                footerOffsetHeight: $footer.offsetHeight,
-                clientWidth: document.documentElement.clientWidth,
-                clientHeight: document.documentElement.clientHeight
-            });
-        }
-
-        function startAnimation() {
-            worker.postMessage({ type: "startAnimation" });
-        }
-
-        function onShareModeChange(active) {
-            worker.postMessage({ type: "onShareModeChange", active: active });
-        }
-
-        function switchAnimation(animate) {
-            worker.postMessage({ type: "switchAnimation", animate: animate });
-        }
-
-        createCanvas();
-
-        return {init, startAnimation, switchAnimation, onShareModeChange};
+    _animate(active) {
+        const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        this.send({type: 'animate', active: active && !reduceMotion});
     }
 }

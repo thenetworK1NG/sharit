@@ -188,11 +188,8 @@ class Localization {
             translation = Localization.addDataToTranslation(translation, data);
         }
         catch (e) {
-            // Log warnings and help calls
             console.warn(e);
             Localization.logTranslationMissingOrBroken(key, attr, data, useDefault);
-            Localization.logHelpCallKey(key, attr);
-            Localization.logHelpCall();
 
             if (useDefault || Localization.currentLocaleIsDefault()) {
                 // Is default locale already
@@ -216,20 +213,6 @@ class Localization {
             : Localization.locale.toUpperCase();
 
         console.warn(`Missing or broken translation for language ${usedLocale}.\n`, 'key:', key, 'attr:', attr, 'data:', data);
-    }
-
-    static logHelpCall() {
-        console.log("Help translating PairDrop: https://hosted.weblate.org/engage/pairdrop/");
-    }
-
-    static logHelpCallKey(key, attr) {
-        let locale = Localization.locale.toLowerCase();
-
-        let keyComplete = !attr || attr === "text"
-            ? key
-            : `${key}_${attr}`;
-
-        console.warn(`Translate this string here: https://hosted.weblate.org/browse/pairdrop/pairdrop-spa/${locale}/?q=${keyComplete}`);
     }
 
     static escapeHTML(unsafeText) {

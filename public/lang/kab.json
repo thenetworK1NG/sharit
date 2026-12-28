@@ -30,11 +30,7 @@
         "base64-title-text": "Aḍris yettwabḍan"
     },
     "about": {
-        "github_title": "PairDrop deg GitHub",
-        "close-about_aria-label": "Mdel Ɣef PairDrop",
-        "tweet_title": "Twiti ɣef PairDrop",
-        "faq_title": "Isteqsiyen i d-yettuɣalen s waṭas",
-        "custom_title": "Ḍfer-aɣ-d"
+        "close-about_aria-label": "Mdel Ɣef Warp"
     },
     "notifications": {
         "connecting": "Tuqqna…",
@@ -44,10 +40,10 @@
         "offline": "Aqli-k·m ur teqqineḍ ara"
     },
     "header": {
-        "about_aria-label": "Ldi Ɣef PairDrop",
-        "about_title": "Ɣef PairDrop",
+        "about_aria-label": "Ldi Ɣef Warp",
+        "about_title": "Ɣef Warp",
         "language-selector_title": "Fren tutlayt",
-        "install_title": "Sbedd PairDrop",
+        "install_title": "Sbedd Warp",
         "edit-share-mode": "Ẓreg",
         "notification_title": "Rmed ulɣuten",
         "cancel-share-mode": "Semmet"

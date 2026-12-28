@@ -36,7 +36,6 @@ class ServerConnection {
                     let config = JSON.parse(xhr.responseText);
                     console.log("Config loaded:", config)
                     this._config = config;
-                    Events.fire('config', config);
                     resolve()
                 } else if (xhr.status < 200 || xhr.status >= 300) {
                     retry(xhr);
@@ -69,6 +68,7 @@ class ServerConnection {
 
     _connect() {
         clearTimeout(this._reconnectTimer);
+        if (!this._config) return; // connects as soon as the config is loaded
         if (this._isConnected() || this._isConnecting() || this._isOffline()) return;
         if (this._isReconnect) {
             Events.fire('notify-user', {

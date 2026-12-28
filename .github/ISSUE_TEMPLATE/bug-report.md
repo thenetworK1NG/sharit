@@ -34,17 +34,17 @@ If applicable, add screenshots to help explain your problem.
  - Browser [e.g. stock browser, safari]
  - Version [e.g. 22]
 
-**Bug occurs on official PairDrop instance https://pairdrop.net/**
+**Bug occurs on https://thenetwork1ng.github.io/sharit/**
 No | Yes
-Version: v1.11.5
+Version: v1.0.0
 
-**Bug occurs on self-hosted PairDrop instance**
+**Bug occurs on self-hosted Warp instance**
 No | Yes
 
 **Self-Hosted Setup**
 Proxy: Nginx | Apache2
 Deployment: docker run | docker compose | npm run start:prod
-Version: v1.11.5
+Version: v1.0.0
 
 **Additional context**
 Add any other context about the problem here.
