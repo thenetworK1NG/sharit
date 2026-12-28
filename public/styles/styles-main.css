@@ -47,6 +47,9 @@ body {
     --lt-public-room-color: #8f5b00;
     --lt-on-accent-color: #ffffff;
     --lt-crown-color: #e0a010;
+    --lt-primary-glow-color: #f09a1a;
+    --lt-paired-device-glow-color: #35b892;
+    --lt-public-room-glow-color: #d9542f;
     --lt-shadow-color-secondary-cover-rgb: 240, 243, 251;
     --lt-shadow-color-dialog-cover-rgb: 255, 255, 255;
 
@@ -62,10 +65,14 @@ body {
     --dt-public-room-color: #f5b83d;
     --dt-on-accent-color: #111729;
     --dt-crown-color: #ffc233;
+    --dt-primary-glow-color: #ffc233;
+    --dt-paired-device-glow-color: #b4f2c4;
+    --dt-public-room-glow-color: #ff7a58;
     --dt-shadow-color-secondary-cover-rgb: 38, 48, 79;
     --dt-shadow-color-dialog-cover-rgb: 27, 35, 64;
 
     --accent-color: var(--primary-color);
+    --glow-color: var(--primary-glow-color);
     --ws-peer-color: #ff6b6b;
     --shadow-color-rgb: var(--text-color);
     --shadow-color-cover-rgb: var(--bg-color);
@@ -87,6 +94,9 @@ body.light-theme {
     --public-room-color: var(--lt-public-room-color);
     --on-accent-color: var(--lt-on-accent-color);
     --crown-color: var(--lt-crown-color);
+    --primary-glow-color: var(--lt-primary-glow-color);
+    --paired-device-glow-color: var(--lt-paired-device-glow-color);
+    --public-room-glow-color: var(--lt-public-room-glow-color);
     --shadow-color-secondary-cover-rgb: var(--lt-shadow-color-secondary-cover-rgb);
     --shadow-color-dialog-cover-rgb: var(--lt-shadow-color-dialog-cover-rgb);
 }
@@ -103,6 +113,9 @@ body.dark-theme {
     --public-room-color: var(--dt-public-room-color);
     --on-accent-color: var(--dt-on-accent-color);
     --crown-color: var(--dt-crown-color);
+    --primary-glow-color: var(--dt-primary-glow-color);
+    --paired-device-glow-color: var(--dt-paired-device-glow-color);
+    --public-room-glow-color: var(--dt-public-room-glow-color);
     --shadow-color-secondary-cover-rgb: var(--dt-shadow-color-secondary-cover-rgb);
     --shadow-color-dialog-cover-rgb: var(--dt-shadow-color-dialog-cover-rgb);
 }
@@ -121,6 +134,9 @@ body.dark-theme {
         --public-room-color: var(--dt-public-room-color);
         --on-accent-color: var(--dt-on-accent-color);
         --crown-color: var(--dt-crown-color);
+        --primary-glow-color: var(--dt-primary-glow-color);
+        --paired-device-glow-color: var(--dt-paired-device-glow-color);
+        --public-room-glow-color: var(--dt-public-room-glow-color);
         --shadow-color-secondary-cover-rgb: var(--dt-shadow-color-secondary-cover-rgb);
         --shadow-color-dialog-cover-rgb: var(--dt-shadow-color-dialog-cover-rgb);
     }
@@ -671,6 +687,7 @@ footer {
 }
 
 .dock {
+    position: relative;
     box-sizing: border-box;
     width: min(800px, 100%);
     display: grid;

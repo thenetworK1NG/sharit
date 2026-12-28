@@ -3,6 +3,7 @@
 /* Device cards */
 
 x-peer {
+    position: relative;
     width: min(100%, 304px);
     flex-shrink: 0;
 }
@@ -33,12 +34,14 @@ x-peer label {
     }
 }
 
-x-peer.type-secret label {
+x-peer.type-secret {
     --accent-color: var(--paired-device-color);
+    --glow-color: var(--paired-device-glow-color);
 }
 
-x-peer:not(.type-ip):not(.type-secret).type-public-id label {
+x-peer:not(.type-ip):not(.type-secret).type-public-id {
     --accent-color: var(--public-room-color);
+    --glow-color: var(--public-room-glow-color);
 }
 
 x-peer:not([status]) label:hover,
@@ -103,11 +106,12 @@ x-peer.ws-peer .icon-wrapper {
 }
 
 x-peer:not([status]) .status,
-x-peer[status] .device-name {
+x-peer[status="done"] .status,
+x-peer[status]:not([status="done"]) .device-name {
     display: none;
 }
 
-x-peer[status] {
+x-peer[status]:not([status="done"]) {
     pointer-events: none;
 }
 
@@ -144,24 +148,215 @@ x-peer:not(.type-public-id) .highlight-room-public-id {
     display: none;
 }
 
-/* Transfer progress fills the card */
+/* Transfers: the outline of the receiving side fills with light, see transfer-ui.js */
 
-.progress {
+.trace {
     position: absolute;
     inset: 0;
-    background-color: var(--accent-color);
+    z-index: 1;
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+    pointer-events: none;
+    fill: none;
+    stroke-width: 2.5px;
+}
+
+.trace.hidden {
+    visibility: hidden;
+}
+
+.trace-from {
+    stop-color: var(--accent-color);
+}
+
+.trace-to {
+    stop-color: var(--glow-color);
+}
+
+.trace path {
+    stroke-dasharray: 1 1.1;
+    stroke-dashoffset: 1;
+}
+
+.trace .trace-glow {
+    stroke-width: 9px;
     opacity: 0.22;
-    transform: scaleX(var(--progress, 0));
-    transform-origin: left;
-    transition: transform 200ms linear;
 }
 
-html[dir="rtl"] .progress {
-    transform-origin: right;
+.trace-tip {
+    fill: var(--glow-color);
 }
 
-x-peer:not([status]) .progress {
-    transition: none;
+.trace-tip circle:first-child {
+    opacity: 0.35;
+}
+
+.trace.searching .trace-tip {
+    display: none;
+}
+
+.trace.searching path {
+    stroke-dasharray: 0.18 1.2;
+    animation: trace-search 1.5s cubic-bezier(0.5, 0, 0.4, 1) infinite;
+}
+
+@keyframes trace-search {
+    0% {
+        stroke-dashoffset: 0.18;
+    }
+    100% {
+        stroke-dashoffset: -1;
+    }
+}
+
+/* Light of the stream that falls onto the card */
+x-peer label::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: radial-gradient(70% 130% at 50% 125%, var(--accent-color), transparent);
+    opacity: calc(0.42 * var(--charge, 0));
+    pointer-events: none;
+}
+
+x-peer:not([status="transfer"]) label::after {
+    opacity: 0;
+    transition: opacity 700ms;
+}
+
+x-peer .meter {
+    display: none;
+    position: relative;
+    z-index: 1;
+    flex-shrink: 0;
+}
+
+x-peer[status="transfer"] .meter,
+x-peer[status="done"] .meter {
+    display: block;
+}
+
+x-peer[status="transfer"] .highlight-wrapper,
+x-peer[status="done"] .highlight-wrapper,
+x-peer[status="done"] .counter,
+x-peer:not([status="done"]) .check {
+    display: none;
+}
+
+.counter {
+    display: flex;
+    font-family: var(--font-display);
+    font-size: 34px;
+    font-weight: 800;
+    line-height: 1;
+    font-variant-numeric: tabular-nums;
+}
+
+.counter .digit {
+    height: 1em;
+    overflow: hidden;
+    -webkit-mask-image: linear-gradient(transparent, #000 22%, #000 80%, transparent);
+    mask-image: linear-gradient(transparent, #000 22%, #000 80%, transparent);
+}
+
+.counter .reel {
+    display: block;
+    will-change: transform;
+}
+
+.counter .reel i {
+    display: block;
+    height: 1em;
+    font-style: normal;
+    text-align: center;
+}
+
+.counter.single .digit:first-child {
+    visibility: hidden;
+}
+
+.counter .unit {
+    align-self: flex-end;
+    margin-inline-start: 2px;
+    font-size: 17px;
+    line-height: 24px;
+    color: var(--muted-text-color);
+}
+
+.check {
+    width: 38px;
+    height: 38px;
+    fill: none;
+    stroke: var(--accent-color);
+    stroke-width: 3.5;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    animation: check-pop 500ms cubic-bezier(0.2, 1.6, 0.4, 1) 150ms backwards;
+}
+
+.check path {
+    stroke-dasharray: 1 1.1;
+    animation: check-draw 380ms ease-out 200ms backwards;
+}
+
+@keyframes check-pop {
+    0% {
+        transform: scale(0.4) rotate(-12deg);
+    }
+}
+
+@keyframes check-draw {
+    0% {
+        stroke-dashoffset: 1;
+    }
+}
+
+/* The file that leaves or arrives */
+
+.payload {
+    position: fixed;
+    z-index: 25;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-sizing: border-box;
+    width: 68px;
+    height: 68px;
+    border: 3px solid var(--dialog-bg-color);
+    border-radius: 18px;
+    background: linear-gradient(var(--glow-color), var(--accent-color));
+    color: var(--on-accent-color);
+    box-shadow: 0 10px 28px rgba(10, 14, 28, 0.35);
+    transform-origin: 50% 50%;
+    pointer-events: none;
+    will-change: transform, opacity;
+}
+
+.payload .icon {
+    --icon-size: 32px;
+}
+
+.payload img {
+    width: 100%;
+    height: 100%;
+    border-radius: 14px;
+    object-fit: cover;
+}
+
+.payload b {
+    position: absolute;
+    top: -10px;
+    right: -12px;
+    min-width: 26px;
+    box-sizing: border-box;
+    padding: 0 7px;
+    border: 3px solid var(--dialog-bg-color);
+    border-radius: 16px;
+    background-color: var(--accent-color);
+    font-size: 13px;
+    line-height: 20px;
+    text-align: center;
 }
 
 #websocket-fallback {
@@ -593,6 +788,44 @@ input:checked + .slider:before {
 
 .file-preview:empty {
     display: none;
+}
+
+/* Received images come out of warp */
+#receive-file-dialog .file-preview > * {
+    animation: leave-warp 750ms cubic-bezier(0.15, 0.8, 0.3, 1) backwards;
+}
+
+@keyframes leave-warp {
+    0% {
+        opacity: 0;
+        transform: translateY(-70%) scale(0.08, 2.4);
+    }
+    45% {
+        opacity: 1;
+        transform: scale(1.05, 0.94);
+    }
+    70% {
+        transform: scale(0.99, 1.01);
+    }
+}
+
+#receive-file-dialog[show] .file-description > * {
+    animation: rise 500ms cubic-bezier(0.2, 0.8, 0.2, 1) 120ms backwards;
+}
+
+#receive-file-dialog[show] .file-description > :nth-child(2) {
+    animation-delay: 190ms;
+}
+
+#receive-file-dialog[show] .file-description > :nth-child(n + 3) {
+    animation-delay: 260ms;
+}
+
+@keyframes rise {
+    0% {
+        opacity: 0;
+        transform: translateY(18px);
+    }
 }
 
 .file-preview > img,

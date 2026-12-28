@@ -1,5 +1,6 @@
 // Background of the app: paths leading from this device to the edges of the network.
-// While Warp is looking for devices, dots travel along them.
+// While Warp is looking for devices, dots travel along them. While files are transferred, light races along all paths in the
+// direction of the transfer, and the light stream between the two devices is drawn on top (see transfer-stream.js).
 //
 // Runs in a worker (see worker/canvas-worker.js) or on the main thread if the browser does not support OffscreenCanvas.
 class PathAnimation {
@@ -30,6 +31,14 @@ class PathAnimation {
         this.running = false;
         this.stopAfter = null;
         this.shareMode = false;
+
+        this.streams = [];
+        this.effects = [];
+        this.dimmed = 0; // the paths step back while there are streams
+        this.rush = 0; // brightness of the light racing along the paths
+        this.rushed = 0; // distance it has covered
+        this.lastFrame = 0;
+        this.frameRequested = false;
     }
 
     onMessage(message) {
@@ -44,7 +53,32 @@ class PathAnimation {
                 this.shareMode = message.active;
                 this._draw();
                 break;
+            case 'stream':
+                this._updateStream(message.stream);
+                break;
+            case 'stream-end':
+                this._findStream(message.id)?.end(message.success);
+                break;
+            case 'shot':
+                this.effects.push(new Shot(message.shot, this.effects));
+                this._requestFrame();
+                break;
         }
+    }
+
+    _findStream(id) {
+        return this.streams.find(stream => stream.id === id && stream.closing === null);
+    }
+
+    _updateStream(data) {
+        const stream = this._findStream(data.id);
+        if (stream) {
+            stream.update(data);
+        }
+        else {
+            this.streams.push(new TransferStream(data, this.effects));
+        }
+        this._requestFrame();
     }
 
     _resize({width, height, footerHeight, pixelRatio}) {
@@ -69,7 +103,7 @@ class PathAnimation {
 
         this.running = true;
         this.startTime = performance.now();
-        requestAnimationFrame(() => this._frame());
+        this._requestFrame();
     }
 
     _stop() {
@@ -83,24 +117,56 @@ class PathAnimation {
         return Math.floor((performance.now() - this.startTime) / PathAnimation.cycle);
     }
 
-    _frame() {
-        if (this.stopAfter !== null && this._cycleCount() > this.stopAfter) {
-            this.running = false;
-            this.progress = 0;
-            this._draw();
-            return;
-        }
-
-        this.progress = ((performance.now() - this.startTime) % PathAnimation.cycle) / PathAnimation.cycle;
-        this._draw();
+    _requestFrame() {
+        if (this.frameRequested) return;
+        this.frameRequested = true;
         requestAnimationFrame(() => this._frame());
     }
 
-    _draw() {
+    _frame() {
+        this.frameRequested = false;
+
+        const now = performance.now();
+        const dt = Math.min(0.05, (now - this.lastFrame) / 1000);
+        this.lastFrame = now;
+
+        if (this.stopAfter !== null && this._cycleCount() > this.stopAfter) {
+            this.running = false;
+            this.stopAfter = null;
+        }
+        this.progress = this.running
+            ? ((now - this.startTime) % PathAnimation.cycle) / PathAnimation.cycle
+            : 0;
+
+        this.dimmed += ((this.streams.length ? 1 : 0) - this.dimmed) * (1 - Math.exp(-6 * dt));
+        if (!this.streams.length && this.dimmed < 0.01) this.dimmed = 0;
+        this._advanceRush(dt);
+
+        this._draw(dt);
+
+        if (this.running || this.streams.length || this.effects.length || this.dimmed || this.rush) this._requestFrame();
+    }
+
+    _advanceRush(dt) {
+        const stream = this.streams.find(stream => !stream.waiting && !stream.still && stream.closing === null);
+        if (stream) this.rushSource = stream;
+        this.rush += ((stream ? 1 : 0) - this.rush) * (1 - Math.exp(-4 * dt));
+        if (!stream && this.rush < 0.01) this.rush = 0;
+        if (this.rush) this.rushed += dt * (0.55 + 0.9 * this.rushSource.speed);
+    }
+
+    _draw(dt = 0) {
         if (!this.size) return;
 
         this.ctx.clearRect(0, 0, this.w, this.h);
         PathAnimation.paths.forEach(path => this._drawPath(path));
+
+        this.streams.forEach(stream => stream.draw(this.ctx, dt));
+        this.streams = this.streams.filter(stream => !stream.isFinished());
+
+        // effects can add other effects while they are drawn
+        const effects = this.effects.splice(0);
+        this.effects.push(...effects.filter(effect => effect.draw(this.ctx, dt)));
     }
 
     _drawPath(path) {
@@ -111,23 +177,50 @@ class PathAnimation {
         const curve = [from, {x: from.x, y: from.y - bend}, {x: to.x, y: to.y + bend}, to];
 
         const color = this.shareMode ? '230 96 62' : '124 138 178';
+        const opacity = 1 - 0.55 * this.dimmed;
 
-        ctx.strokeStyle = `rgb(${color} / ${this.shareMode ? 0.5 : 0.3})`;
+        ctx.strokeStyle = `rgb(${color} / ${(this.shareMode ? 0.5 : 0.3) * opacity})`;
         ctx.lineWidth = 1.5;
         ctx.beginPath();
         ctx.moveTo(from.x, from.y);
         ctx.bezierCurveTo(curve[1].x, curve[1].y, curve[2].x, curve[2].y, to.x, to.y);
         ctx.stroke();
 
-        ctx.fillStyle = `rgb(${color} / 0.55)`;
+        ctx.fillStyle = `rgb(${color} / ${0.55 * opacity})`;
         this._drawDot(to, 3.5);
+
+        if (this.rush) {
+            this._drawRush(curve, 7 * path.start);
+            this._drawRush(curve, 7 * path.start + 0.83);
+        }
 
         const t = (this.progress - path.start) / PathAnimation.travelTime;
         if (!this.running || t <= 0 || t >= 1) return;
 
         const eased = t * t * (3 - 2 * t);
-        ctx.fillStyle = `rgb(230 96 62 / ${Math.min(1, 6 * t, 6 * (1 - t))})`;
+        ctx.fillStyle = `rgb(230 96 62 / ${Math.min(1, 6 * t, 6 * (1 - t)) * (1 - this.dimmed)})`;
         this._drawDot(PathAnimation._pointOnCurve(curve, eased), 4);
+    }
+
+    _drawRush(curve, start) {
+        const {direction, colors} = this.rushSource;
+        const steps = 10, length = 0.34, distance = 1.66;
+        const head = (this.rushed + start) % distance;
+
+        this.ctx.lineCap = 'round';
+        let last;
+        for (let i = 0; i <= steps; i++) {
+            const position = head - length * (1 - i / steps);
+            const isVisible = position >= 0 && position <= 1;
+            const t = position ** 1.6; // faster further away
+            const point = isVisible && PathAnimation._pointOnCurve(curve, direction === 'receive' ? 1 - position ** 0.8 : t);
+            if (point && last) {
+                const strength = i / steps;
+                drawLine(this.ctx, last, point, mixColors(colors[1], colors[0], strength), 0.8 * this.rush * strength ** 1.5, 0.8 + 2 * strength);
+            }
+            last = point;
+        }
+        this.ctx.lineCap = 'butt';
     }
 
     _drawDot(point, radius) {

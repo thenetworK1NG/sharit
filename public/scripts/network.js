@@ -438,7 +438,7 @@ class Peer {
         let totalSize = 0;
         let imagesOnly = true
         for (let i=0; i<files.length; i++) {
-            Events.fire('set-progress', {peerId: this._peerId, progress: 0.8*i/files.length, status: 'prepare'})
+            Events.fire('set-progress', {peerId: this._peerId, progress: 0.8*i/files.length, status: 'prepare', direction: 'send'})
             header.push({
                 name: files[i].name,
                 mime: files[i].type,
@@ -448,7 +448,7 @@ class Peer {
             if (files[i].type.split('/')[0] !== 'image') imagesOnly = false;
         }
 
-        Events.fire('set-progress', {peerId: this._peerId, progress: 0.8, status: 'prepare'})
+        Events.fire('set-progress', {peerId: this._peerId, progress: 0.8, status: 'prepare', direction: 'send'})
 
         let dataUrl = '';
         if (files[0].type.split('/')[0] === 'image') {
@@ -459,7 +459,7 @@ class Peer {
             }
         }
 
-        Events.fire('set-progress', {peerId: this._peerId, progress: 1, status: 'prepare'})
+        Events.fire('set-progress', {peerId: this._peerId, progress: 1, status: 'prepare', direction: 'send'})
 
         this._filesRequested = files;
 
@@ -469,10 +469,17 @@ class Peer {
             imagesOnly: imagesOnly,
             thumbnailDataUrl: dataUrl
         });
-        Events.fire('set-progress', {peerId: this._peerId, progress: 0, status: 'wait'})
+        Events.fire('set-progress', {
+            peerId: this._peerId,
+            progress: 0,
+            status: 'wait',
+            direction: 'send',
+            payload: {thumbnail: dataUrl, count: files.length}
+        });
     }
 
     async sendFiles() {
+        this._totalSizeToSend = this._filesRequested.reduce((sum, file) => sum + file.size, 0);
         for (let i=0; i<this._filesRequested.length; i++) {
             this._filesQueue.push(this._filesRequested[i]);
         }
@@ -537,7 +544,7 @@ class Peer {
                 this._sendNextPartition();
                 break;
             case 'progress':
-                this._onDownloadProgress(messageJSON.progress);
+                this._onTransferProgress(messageJSON.progress, 'send', this._totalSizeToSend);
                 break;
             case 'files-transfer-response':
                 this._onFileTransferRequestResponded(messageJSON);
@@ -592,6 +599,13 @@ class Peer {
             this._totalBytesReceived = 0;
             this._busy = true;
             this._filesReceived = [];
+            Events.fire('set-progress', {
+                peerId: this._peerId,
+                progress: 0,
+                status: 'wait',
+                direction: 'receive',
+                payload: {thumbnail: this._requestAccepted.thumbnailDataUrl, count: this._requestAccepted.header.length}
+            });
         }
         this._requestPending = null;
     }
@@ -608,7 +622,7 @@ class Peer {
     }
 
     _abortTransfer() {
-        Events.fire('set-progress', {peerId: this._peerId, progress: 1, status: 'wait'});
+        Events.fire('set-progress', {peerId: this._peerId, progress: 1, status: 'wait', direction: 'receive'});
         Events.fire('notify-user', Localization.getTranslation("notifications.files-incorrect"));
         this._filesReceived = [];
         this._requestAccepted = null;
@@ -626,7 +640,7 @@ class Peer {
             this._abortTransfer();
         }
 
-        this._onDownloadProgress(progress);
+        this._onTransferProgress(progress, 'receive', this._digester._totalSize);
 
         // occasionally notify sender about our progress
         if (progress - this._lastProgress < 0.005 && progress !== 1) return;
@@ -634,8 +648,14 @@ class Peer {
         this._sendProgress(progress);
     }
 
-    _onDownloadProgress(progress) {
-        Events.fire('set-progress', {peerId: this._peerId, progress: progress, status: 'transfer'});
+    _onTransferProgress(progress, direction, totalSize) {
+        Events.fire('set-progress', {
+            peerId: this._peerId,
+            progress: progress,
+            status: 'transfer',
+            direction: direction,
+            totalSize: totalSize
+        });
     }
 
     async _onFileReceived(fileBlob) {
@@ -656,7 +676,7 @@ class Peer {
         this._filesReceived.push(fileBlob);
         if (!this._requestAccepted.header.length) {
             this._busy = false;
-            Events.fire('set-progress', {peerId: this._peerId, progress: 0, status: 'process'});
+            Events.fire('set-progress', {peerId: this._peerId, progress: 0, status: 'process', direction: 'receive'});
             Events.fire('files-received', {peerId: this._peerId, files: this._filesReceived, imagesOnly: this._requestAccepted.imagesOnly, totalSize: this._requestAccepted.totalSize});
             this._filesReceived = [];
             this._requestAccepted = null;
@@ -677,7 +697,7 @@ class Peer {
 
     _onFileTransferRequestResponded(message) {
         if (!message.accepted) {
-            Events.fire('set-progress', {peerId: this._peerId, progress: 1, status: 'wait'});
+            Events.fire('set-progress', {peerId: this._peerId, progress: 1, status: 'wait', direction: 'send'});
             this._filesRequested = null;
             if (message.reason === 'ios-memory-limit') {
                 Events.fire('notify-user', Localization.getTranslation("notifications.ios-memory-limit"));
@@ -685,8 +705,8 @@ class Peer {
             return;
         }
         Events.fire('file-transfer-accepted');
-        Events.fire('set-progress', {peerId: this._peerId, progress: 0, status: 'transfer'});
         this.sendFiles();
+        this._onTransferProgress(0, 'send', this._totalSizeToSend);
     }
 
     _onMessageTransferCompleted() {

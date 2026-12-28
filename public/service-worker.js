@@ -1,4 +1,4 @@
-const cacheVersion = 'v1.0.0';
+const cacheVersion = 'v1.1.0';
 const cachePrefix = 'pairdrop-cache-';
 const cacheTitle = `${cachePrefix}${cacheVersion}`;
 const relativePathsToCache = [
@@ -14,6 +14,8 @@ const relativePathsToCache = [
     'scripts/main.js',
     'scripts/network.js',
     'scripts/persistent-storage.js',
+    'scripts/transfer-stream.js',
+    'scripts/transfer-ui.js',
     'scripts/ui.js',
     'scripts/ui-main.js',
     'scripts/util.js',

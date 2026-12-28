@@ -51,6 +51,9 @@ class PeersUI {
         Events.on('peer-display-name-changed', e => this._onPeerDisplayNameChanged(e));
 
         Events.on('ws-config', e => this._evaluateRtcSupport(e.detail))
+
+        Events.on('send-text', e => TransferUI.shoot(e.detail.to, 'send'));
+        Events.on('text-received', e => TransferUI.shoot(e.detail.peerId, 'receive'));
     }
 
     _evaluateRtcSupport(wsConfig) {
@@ -153,6 +156,7 @@ class PeersUI {
         // Remove peer from UI
         const $peer = $(peerId);
         if (!$peer) return;
+        $peer.ui.transfer.remove();
         $peer.remove();
         this._evaluateOverflowingPeers();
 
@@ -176,7 +180,7 @@ class PeersUI {
     _onSetProgress(progress) {
         const $peer = $(progress.peerId);
         if (!$peer) return;
-        $peer.ui.setProgress(progress.progress, progress.status)
+        $peer.ui.transfer.update(progress);
     }
 
     _onDrop(e) {
@@ -437,7 +441,6 @@ class PeerUI {
         this.$el.innerHTML = `
             <label class="pointer" title="${title}">
                 <input type="file" multiple/>
-                <div class="progress"></div>
                 <x-icon>
                     <div class="icon-wrapper">
                         <svg class="icon"><use xlink:href="#"/></svg>
@@ -447,6 +450,10 @@ class PeerUI {
                     <div class="name"></div>
                     <div class="device-name font-body2"></div>
                     <div class="status font-body2"></div>
+                </div>
+                <div class="meter">
+                    <div class="counter" role="progressbar" aria-valuemin="0" aria-valuemax="100" dir="ltr"></div>
+                    <svg class="check" viewBox="0 0 24 24" aria-hidden="true"><path pathLength="1" d="M4.5 12.8 9.8 18 19.5 6.500"></path></svg>
                 </div>
                 <div class="highlight-wrapper">
                     <div class="highlight highlight-room-ip"></div>
@@ -461,6 +468,7 @@ class PeerUI {
 
         this.$label = this.$el.querySelector('label');
         this.$input = this.$el.querySelector('input');
+        this.transfer = new TransferUI(this.$el);
     }
 
     addTypesToClassList() {
@@ -607,31 +615,6 @@ class PeerUI {
             to: this._peer.id
         });
         $input.files = null; // reset input
-    }
-
-    setProgress(progress, status) {
-        const $progress = this.$el.querySelector('.progress');
-        if (progress < 1) {
-            if (status !== this.currentStatus) {
-                let statusName = {
-                    "prepare": Localization.getTranslation("peer-ui.preparing"),
-                    "transfer": Localization.getTranslation("peer-ui.transferring"),
-                    "process": Localization.getTranslation("peer-ui.processing"),
-                    "wait": Localization.getTranslation("peer-ui.waiting")
-                }[status];
-
-                this.$el.setAttribute('status', status);
-                this.$el.querySelector('.status').innerText = statusName;
-                this.currentStatus = status;
-            }
-        }
-        else {
-            this.$el.removeAttribute('status');
-            this.$el.querySelector('.status').innerHTML = '';
-            progress = 0;
-            this.currentStatus = null;
-        }
-        $progress.style.setProperty('--progress', progress);
     }
 
     _onDrop(e) {
@@ -989,7 +972,8 @@ class ReceiveFileDialog extends ReceiveDialog {
                             Events.fire('set-progress', {
                                 peerId: peerId,
                                 progress: (bytesCompleted + progress) / totalSize,
-                                status: 'process'
+                                status: 'process',
+                                direction: 'receive'
                             })
                         }
                     });
@@ -1042,7 +1026,8 @@ class ReceiveFileDialog extends ReceiveDialog {
             : `${ Localization.getTranslation("document-titles.file-received-plural", null, {count: files.length}) } - Warp`;
         changeFavicon("images/favicon-96x96-notification.png");
 
-        Events.fire('set-progress', {peerId: peerId, progress: 1, status: 'process'})
+        Events.fire('set-progress', {peerId: peerId, progress: 1, status: 'process', direction: 'receive'})
+        await $(peerId)?.ui.transfer.whenLanded();
         this.show();
 
         setTimeout(() => {
@@ -1158,7 +1143,6 @@ class ReceiveRequestDialog extends ReceiveDialog {
             accepted: accepted
         })
         if (accepted) {
-            Events.fire('set-progress', {peerId: this.correspondingPeerId, progress: 0, status: 'wait'});
             NoSleepUI.enable();
         }
         this.hide();

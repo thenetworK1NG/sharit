@@ -347,6 +347,7 @@ class BackgroundCanvas {
         Events.on('share-mode-changed', e => this.send({type: 'share-mode', active: e.detail.active}));
 
         Events.on('background-animation', e => this._animate(e.detail.animate));
+        Events.on('canvas', e => this.send(e.detail)); // light streams of transfers, see transfer-ui.js
         Events.on('offline', _ => this._animate(false));
         Events.on('online', _ => this._animate(true));
     }

@@ -1,4 +1,4 @@
-importScripts('../background-paths.js');
+importScripts('../transfer-stream.js', '../background-paths.js');
 
 let animation;
 

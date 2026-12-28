@@ -13,6 +13,7 @@ class PairDrop {
             "scripts/browser-tabs-connector.js",
             "scripts/util.js",
             "scripts/network.js",
+            "scripts/transfer-ui.js",
             "scripts/ui.js",
             "scripts/libs/heic2any.min.js",
             "scripts/libs/no-sleep.min.js",
